@@ -13,6 +13,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+from app.ml_oauth import AutorizacaoML, INICIO, RETORNO
+
 logger = logging.getLogger(__name__)
 MAX_BYTES = 20 * 1024 * 1024
 ROTA = "/ingest/ml"
@@ -90,9 +92,10 @@ def _receber_lote(caminho: Path, conteudo: bytes, validade_horas: int) -> int:
 
 def iniciar_receptor(validade_horas: int) -> HTTPServer | None:
     token = os.getenv("ML_UPLOAD_TOKEN", "").strip()
-    if not token:
+    oauth = AutorizacaoML.configurar()
+    if not token and oauth is None:
         return None
-    if len(token) < 32:
+    if token and len(token) < 32:
         raise ValueError("ML_UPLOAD_TOKEN deve ter pelo menos 32 caracteres.")
     esperado = f"Bearer {token}".encode("utf-8")
     caminho = caminho_lote()
@@ -107,8 +110,44 @@ def iniciar_receptor(validade_horas: int) -> HTTPServer | None:
             self.send_response(status)
             self.end_headers()
 
+        def responder_oauth(self, status, texto):
+            corpo = texto.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Length", str(len(corpo)))
+            self.end_headers()
+            self.wfile.write(corpo)
+
+        def do_POST(self):
+            if oauth is None or self.path != INICIO:
+                self.responder_oauth(404, "Rota indisponível.")
+                return
+            url = oauth.iniciar(self.headers.get("Authorization", ""))
+            if not url:
+                self.responder_oauth(401, "Autorização necessária.")
+                return
+            self.responder_oauth(200, url)
+
+        def do_GET(self):
+            destino = urlsplit(self.path)
+            if oauth is None or destino.path != RETORNO:
+                self.responder_oauth(404, "Rota indisponível.")
+                return
+            try:
+                autorizado = oauth.concluir(destino.query)
+            except (OSError, ValueError, TypeError, AttributeError):
+                self.responder_oauth(502, "Falha ao concluir a autorização. Inicie uma nova tentativa.")
+                return
+            if not autorizado:
+                self.responder_oauth(400, "Autorização incompleta ou expirada.")
+                return
+            logger.info("OAuth Mercado Livre: autorização concluída e renovação disponível.")
+            self.responder_oauth(200, "Mercado Livre conectado. Você pode fechar esta aba.")
+
         def receber(self) -> int:
-            if self.path != ROTA:
+            if not token or self.path != ROTA:
                 return 404
             credencial = self.headers.get("Authorization", "").encode("utf-8")
             if not hmac.compare_digest(credencial, esperado):

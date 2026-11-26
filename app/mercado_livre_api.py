@@ -60,7 +60,7 @@ class MercadoLivreAPI:
                 temporario.unlink(missing_ok=True)
         self.tokens = data
 
-    def inicializar_com_code(self, tg_code: str):
+    def inicializar_com_code(self, tg_code: str, *, code_verifier=None, exigir_renovacao=False):
         url = f"{self.base_url}/oauth/token"
         payload = {
             "grant_type": "authorization_code",
@@ -69,11 +69,16 @@ class MercadoLivreAPI:
             "code": tg_code,
             "redirect_uri": self.redirect_uri,
         }
+        if code_verifier:
+            payload["code_verifier"] = code_verifier
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
         res = requests.post(url, data=payload, headers=headers, timeout=15)
 
         if res.status_code == 200:
-            self._salvar_tokens(res.json())
+            dados = res.json()
+            if not dados.get("access_token") or (exigir_renovacao and not dados.get("refresh_token")):
+                raise ValueError("Resposta OAuth sem os tokens necessários.")
+            self._salvar_tokens(dados)
             logger.info("Conexão oficial com a API do Mercado Livre concluída com sucesso.")
             return True
         else:
