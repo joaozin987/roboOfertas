@@ -15,6 +15,36 @@ logger = logging.getLogger(__name__)
 _CATEGORIAS = {"Smartphones & Celulares": "MLB1051", "Moda & Calçados": "MLB1430"}
 _proxima_tentativa = {}
 _cliente = None
+_diagnostico_realizado = False
+
+
+def _diagnosticar_acesso(token, busca):
+    global _diagnostico_realizado
+    if _diagnostico_realizado:
+        return
+    _diagnostico_realizado = True
+
+    try:
+        corpo = busca.json()
+        erro = corpo.get("code") or corpo.get("error")
+    except (ValueError, AttributeError):
+        erro = None
+    codigos = {"PA_UNAUTHORIZED_RESULT_FROM_POLICIES", "FORBIDDEN", "forbidden",
+               "access_denied", "Invalid scopes", "invalid_token"}
+    logger.info("Diagnóstico ML: busca geral HTTP %d, código=%s.",
+                busca.status_code, erro if isinstance(erro, str) and erro in codigos else "não identificado")
+
+    for nome, rota in (("conta", "/users/me"), ("produto conhecido", "/items/MLB4100577983")):
+        try:
+            resposta = requests.get(
+                "https://api.mercadolibre.com" + rota,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=(3, 5),
+                allow_redirects=False,
+            )
+            logger.info("Diagnóstico ML: %s HTTP %d.", nome, resposta.status_code)
+        except requests.RequestException:
+            logger.warning("Diagnóstico ML: consulta de %s indisponível.", nome)
 
 
 def buscar_ofertas(url_categoria):
@@ -32,16 +62,19 @@ def buscar_ofertas(url_categoria):
                 os.environ["ML_CLIENT_ID"], os.environ["ML_CLIENT_SECRET"],
                 os.environ["ML_REDIRECT_URI"],
             )
+        token = _cliente.get_token_valido()
         resposta = requests.get(
             "https://api.mercadolibre.com/sites/MLB/search",
             params={"category": categoria, "limit": 50},
-            headers={"Authorization": f"Bearer {_cliente.get_token_valido()}"},
+            headers={"Authorization": f"Bearer {token}"},
             timeout=(5, 15),
             allow_redirects=False,
         )
         if resposta.status_code != 200:
             _proxima_tentativa[categoria] = time.monotonic() + 900
             logger.warning("Busca API Mercado Livre [%s]: HTTP %d.", categoria, resposta.status_code)
+            if resposta.status_code == 403:
+                _diagnosticar_acesso(token, resposta)
             return []
         itens = resposta.json()["results"]
         if not isinstance(itens, list):
