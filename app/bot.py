@@ -231,7 +231,12 @@ def _candidatos_ml(url_categoria: Optional[str], limite: int) -> List[Dict]:
     if os.getenv("ML_USAR_JSON", "true").strip().lower() == "true":
         todas = _ler_ofertas_ml_json()
         nome = next((n["nome"] for n in mercado_livre.NICHOS_ESTRATEGICOS if n["url"] == url_categoria), None)
-        brutas = [o for o in todas if o.get("_fila_ml") or not nome or o.get("categoria") == nome]
+        brutas = [
+            oferta
+            for oferta in todas
+            if (oferta.get("_fila_ml") or not nome or oferta.get("categoria") == nome)
+            and (oferta.get("url_afiliado") or afiliados._url_real_ml(oferta.get("url_produto") or ""))
+        ]
         if brutas:
             ineditas = _filtrar_apenas_ineditas(brutas)
             aprovadas = promocoes.preparar_promocoes_para_publicar(
