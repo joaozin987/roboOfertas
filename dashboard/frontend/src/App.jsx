@@ -2,7 +2,6 @@ import React from "react";
 import "./styles.css";
 
 const WHATSAPP_GROUP_URL = "https://chat.whatsapp.com/GmXGvyU6r1M2qhaRN5e28e?s=cl&p=i&iam=2";
-const TELEGRAM_GROUP_URL = "https://t.me/promocoesjpzz";
 
 // Preencha apenas com informações verificadas do grupo.
 const PROOF = {
@@ -18,11 +17,12 @@ const OFFERS = [];
 
 const STORES = [
   { name: "Mercado Livre", initials: "ML", theme: "mercado-livre" },
-  { name: "Shopee", initials: "S", theme: "shopee" },
 ];
 
+const MERCADO_LIVRE_OFFERS = OFFERS.filter((offer) => offer.store === "Mercado Livre");
+
 const STEPS = [
-  ["Monitoramos as lojas", "Nosso robô acompanha promoções no Mercado Livre e na Shopee."],
+  ["Monitoramos o Mercado Livre", "Nosso robô acompanha as promoções do Mercado Livre."],
   ["Publicamos as ofertas", "As oportunidades selecionadas chegam ao grupo do WhatsApp."],
   ["Você compra na loja", "Abra a oferta que interessar e finalize a compra no site da loja."],
 ];
@@ -92,8 +92,8 @@ export default function App() {
             <div className="hero-copy">
               <h1 id="hero-title">Ofertas que valem <span>a pena.</span></h1>
               <p>
-                Receba promoções do Mercado Livre e da Shopee direto no WhatsApp.
-                Nosso robô monitora as lojas e compartilha as ofertas selecionadas no grupo.
+                Receba promoções do Mercado Livre direto no WhatsApp.
+                Nosso robô seleciona ofertas e compartilha os achados no grupo.
               </p>
               <WhatsAppLink eventName="click_whatsapp" />
               <ul className="hero-details" aria-label="Informações sobre o grupo">
@@ -107,7 +107,7 @@ export default function App() {
                 alt="Captura de tela do grupo JPZ Ofertas no WhatsApp" />
             ) : (
               <aside className="stores" aria-labelledby="stores-title">
-                <h2 id="stores-title">Lojas monitoradas</h2>
+                <h2 id="stores-title">Loja monitorada</h2>
                 <ul className="store-list">
                   {STORES.map(({ name, initials, theme }) => (
                     <li key={name} className="store">
@@ -136,12 +136,12 @@ export default function App() {
           </div>
         </section>
 
-        {OFFERS.length > 0 && (
+        {MERCADO_LIVRE_OFFERS.length > 0 && (
           <section className="section" aria-labelledby="offers-title">
             <div className="wrap">
               <h2 id="offers-title">Exemplos de ofertas</h2>
               <div className="offers">
-                {OFFERS.map((offer) => {
+                {MERCADO_LIVRE_OFFERS.map((offer) => {
                   const Card = offer.url ? "a" : "div";
                   const link = offer.url ? { href: offer.url, target: "_blank", rel: "noreferrer" } : {};
                   return (
@@ -201,10 +201,6 @@ export default function App() {
             <h2 id="join-title">Acompanhe as próximas ofertas.</h2>
             <div className="join-actions">
               <WhatsAppLink eventName="click_whatsapp_final" />
-              <a className="telegram-link" href={TELEGRAM_GROUP_URL} target="_blank" rel="noreferrer"
-                onClick={() => track("click_telegram")}>
-                Acessar o canal do Telegram <span aria-hidden="true">↗</span>
-              </a>
             </div>
           </div>
         </section>
@@ -214,7 +210,7 @@ export default function App() {
         <p>© 2026 JPZ Ofertas</p>
         <p>
           Preços e disponibilidade podem mudar a qualquer momento.
-          Mercado Livre e Shopee são marcas de seus respectivos proprietários.
+          Mercado Livre é uma marca de seu respectivo proprietário.
         </p>
       </footer>
     </>

@@ -79,8 +79,7 @@ a:focus-visible {
   text-decoration: none;
 }
 
-.site-header nav a:hover,
-.telegram-link:hover {
+.site-header nav a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -222,11 +221,6 @@ h1, h2, h3 {
 .mercado-livre {
   color: #322b10;
   background: #ffe36f;
-}
-
-.shopee {
-  color: #541d0d;
-  background: #ff9c78;
 }
 
 .group-screenshot {
@@ -407,17 +401,6 @@ h1, h2, h3 {
 
 .join a:focus-visible {
   outline-color: #f4f8ef;
-}
-
-.telegram-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  color: #e4ecd7;
-  font-size: .875rem;
-  font-weight: 650;
-  text-decoration: none;
 }
 
 .site-footer {
