@@ -1,7 +1,7 @@
 import React from "react";
 import "./styles.css";
 
-const WHATSAPP_GROUP_URL = "https://chat.whatsapp.com/GmXGvyU6r1M2qhaRN5e28e?s=cl&p=i&iam=2";
+const WHATSAPP_GROUP_URL = "https://chat.whatsapp.com/IZbNBJ3xkYlBuOvNNiUsDM?s=cl&p=i&iam=2";
 
 // Preencha apenas com informações verificadas do grupo.
 const PROOF = {
